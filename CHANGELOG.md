@@ -15,9 +15,11 @@
 - Added Swarm Timer entry to the Openplanet main menu bar (`Show in Main Menu`).
 - Script files moved to src/ subfolders; the .op package stays flat.
 - Added UI Size presets like Event Calendar (Very Small to Huge) plus a Custom scale.
+- Added auto tracking: starts in maps and the editor, pauses in menus; manual Pause stays paused.
+- Added day timeline (when and what) shown in Stats as `Today timeline`.
 - Added auto-pause after idle (default 10 min).
 - Added daily history and Today focus time per task and overall.
-- Added auto task from game context (map or editor) when no manual task is active.
+- Added auto task from game context when no manual task is active: `[Play] <map>` while driving and `[Editor] <map>` with the edited map name in the editor.
 - Added Time only mode and a 3-state Ctrl+F9 (Full -> Header only -> Hidden).
 - Added Copy summary button and resume message after a break.
 - Window size and position are saved after a manual drag.

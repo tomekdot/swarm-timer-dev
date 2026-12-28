@@ -16,7 +16,9 @@ A simple stopwatch for Trackmania that counts time up. There are no limits, no c
 - **Hotkeys** (default require Ctrl).
 - **Auto-pause after idle:** pauses the timer after N minutes without keyboard input or UI action (default 10, 0 = off).
 - **History and Today:** focus time per day is saved in `SwarmTimerHistory.json`. Stats show Today, Total, recent days, and Today next to each task's total.
-- **Auto task from game context:** when no manual task is active, a task named `Map: <name>` (playing) or `Editor` (editor) is created and selected. Turn off with `Auto task from game context`.
+- **Auto task from game context:** when no manual task is active, a task named `[Play] <map name>` (playing) or `[Editor] <map name>` (map editor, name from `Editor.Challenge`) is created and selected. Turn off with `Auto task from game context`.
+- **Auto tracking (start/stop):** the timer starts by itself in a map or the editor and pauses in menus. A manual Pause/Reset stops automatic start until you press Resume.
+- **Day timeline:** `SwarmTimerTimeline.json` stores what you did and when (`HH:MM`, task, duration). Stats shows the `Today timeline` list in time order.
 - **Time only mode:** a small clock window with just the elapsed time.
 - **Ctrl + F9 has 3 states:** Full window -> Header only -> Hidden.
 - **Copy summary:** copies a plain-text summary of today and task times to the clipboard.
@@ -87,6 +89,7 @@ All files live in `Openplanet4/PluginStorage/swarm-timer-dev/`:
 
 - `SwarmTimerTasks.json` - tasks with total time, today's time and day.
 - `SwarmTimerHistory.json` - daily focus totals (`date`, `seconds`).
+- `SwarmTimerTimeline.json` - chronological entries for each day (`date`, `start`, `seconds`, `task`).
 - `SwarmTimerMeta.json` - last-seen time for the resume message.
 
 ## Versioning and releases

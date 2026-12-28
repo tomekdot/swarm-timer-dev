@@ -44,5 +44,11 @@ bool g_autoContextTask = true;
 string g_lastAutoTaskKey = "";
 int g_autoTaskIndex = -1;
 
+// Auto tracking: start/stop the timer with the detected game context.
+bool g_autoTracking = true;
+bool g_autoPausedBySystem = false;
+bool g_hasContext = false;
+bool g_manualPause = false;
+
 // Layout save throttle.
 uint64 g_lastLayoutSave = 0;

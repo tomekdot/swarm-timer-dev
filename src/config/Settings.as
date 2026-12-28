@@ -124,6 +124,9 @@ int Setting_PomodoroAfkMinutes = 10;
 [Setting category="Tasks" name="Auto task from game context" description="When no task is active, select a task named after the current editor or map"]
 bool Setting_PomodoroAutoContextTask = true;
 
+[Setting category="Timer" name="Auto tracking (start/stop)" description="Start the timer in the map or editor and pause it in menus or after idle time"]
+bool Setting_PomodoroAutoTracking = true;
+
 [Setting category="Overlay" name="Window width" description="Saved overlay width in pixels (0 = automatic)" min=0 max=4000]
 int Setting_PomodoroWindowWidth = 0;
 

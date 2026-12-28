@@ -19,11 +19,13 @@ void InitializePlugin() {
     g_visState = g_showOverlay ? 0 : 2;
 
     ResetTimer();
+    g_manualPause = false;
 
     startnew(CoroutineFunc(TimerLoop));
 
     LoadTasks();
     LoadHistory();
+    LoadTimeline();
 
     // One-time resume message after a break.
     LoadMeta();
@@ -54,6 +56,7 @@ void LoadSettings() {
     g_useDefaultTheme = Setting_PomodoroUseDefaultTheme;
     g_afkMinutes = Setting_PomodoroAfkMinutes;
     g_autoContextTask = Setting_PomodoroAutoContextTask;
+    g_autoTracking = Setting_PomodoroAutoTracking;
 
     if (Setting_PomodoroCustomTimerText) {
         if (g_timerFont is null || Setting_PomodoroTimerTextSize != g_timerFontSizeCached) {
@@ -114,27 +117,75 @@ void Render() {
     }
 }
 
+// Removes ManiaPlanet colour/format codes like $fff or $s from map names.
+string StripFormatCodes(const string &in input) {
+    string outp = "";
+    for (int i = 0; i < input.Length; i++) {
+        if (input[i] == 0x24 && i + 1 < input.Length) {
+            uint8 c = input[i + 1];
+            if (c == 0x24) { outp += "$"; i++; continue; }
+            string lower = input.SubStr(i + 1, 1).ToLower();
+            if (lower == "z" || lower == "s" || lower == "o" || lower == "i" ||
+                lower == "w" || lower == "n" || lower == "m" || lower == "g" ||
+                lower == "t" || lower == "<" || lower == ">") { i++; continue; }
+            if (i + 3 < input.Length) { i += 3; continue; }
+            i = input.Length; continue;
+        }
+        outp += input.SubStr(i, 1);
+    }
+    return outp;
+}
+
 // When no manual task is active, selects a task named after the editor or map.
 void UpdateContextTask() {
-    if (!g_autoContextTask) return;
-    if (g_activeTaskIndex >= 0 && g_activeTaskIndex != g_autoTaskIndex) return;
-
     auto app = GetApp();
-    if (app is null) return;
+    if (app is null) { g_hasContext = false; return; }
 
     string key = "";
     string label = "";
     bool playing = (app.CurrentPlayground !is null);
     if (playing && app.RootMap !is null && app.RootMap.MapInfo !is null) {
-        string mapName = string(app.RootMap.MapInfo.Name);
+        string mapName = StripFormatCodes(string(app.RootMap.MapInfo.Name)).Trim();
         if (mapName.Length > 0) {
-            key = "map:" + mapName;
-            label = "Map: " + mapName;
+            key = "play:" + mapName;
+            label = "[Play] " + mapName;
         }
     } else if (!playing && app.Editor !is null) {
-        key = "editor";
-        label = "Editor";
+        string editName = "";
+        CGameCtnEditorFree@ ed = cast<CGameCtnEditorFree>(app.Editor);
+        if (ed !is null && ed.Challenge !is null) {
+            editName = StripFormatCodes(string(ed.Challenge.MapName)).Trim();
+        }
+        if (editName.Length > 0) {
+            key = "editor:" + editName;
+            label = "[Editor] " + editName;
+        } else {
+            key = "editor";
+            label = "[Editor]";
+        }
     }
+
+    g_hasContext = (key.Length > 0);
+
+    // Auto tracking: run in a map or the editor, pause outside them.
+    if (g_autoTracking) {
+        if (g_hasContext) {
+            if (!g_isRunning && !g_manualPause) {
+                if (!g_afkPaused || (Time::Now - g_lastActivityMs) < 2000) {
+                    g_afkPaused = false;
+                    g_autoPausedBySystem = false;
+                    StartTimer();
+                }
+            }
+        } else if (g_isRunning) {
+            PauseTimer();
+            g_autoPausedBySystem = true;
+            print("Swarm Timer: auto-paused (no map or editor)");
+        }
+    }
+
+    if (!g_autoContextTask) return;
+    if (g_activeTaskIndex >= 0 && g_activeTaskIndex != g_autoTaskIndex) return;
 
     if (key.Length == 0 || key == g_lastAutoTaskKey) return;
     g_lastAutoTaskKey = key;
@@ -167,6 +218,12 @@ void ToggleOverlayMenu() {
 
 void OnKeyPress(bool down, VirtualKey key) {
     MarkActivity();
+    // Resume automatically after an AFK pause or a menu pause.
+    if (g_autoTracking && down && !g_isRunning && g_hasContext && (g_afkPaused || g_autoPausedBySystem)) {
+        g_afkPaused = false;
+        g_autoPausedBySystem = false;
+        StartTimer();
+    }
     if (!Setting_HotkeysEnabled) return;
 
     int idx = g_keysDown.Find(key);

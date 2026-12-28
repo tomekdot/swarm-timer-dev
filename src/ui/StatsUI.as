@@ -49,6 +49,25 @@ void RenderStatsUI(float scale) {
     UI::Dummy(vec2(0, 8 * scale));
     UI::Separator();
 
+    // Today timeline: what was done and when (chronological).
+    UI::Text("Today timeline");
+    if (UI::BeginChild("timeline-list", vec2(-1, 110 * scale))) {
+        string today = GetTodayDate();
+        int shown = 0;
+        for (uint i = 0; i < g_timeline.Length; i++) {
+            if (g_timeline[i].date != today) continue;
+            auto tm = Time::Parse(int64(g_timeline[i].start));
+            string when = Pad2(tm.Hour) + ":" + Pad2(tm.Minute);
+            UI::Text(when + "  " + FormatTime(g_timeline[i].seconds) + "  " + g_timeline[i].task);
+            shown++;
+        }
+        if (shown == 0) UI::Text("No entries yet.");
+    }
+    UI::EndChild();
+
+    UI::Dummy(vec2(0, 8 * scale));
+    UI::Separator();
+
     // Recent days history (newest last in data, show last 7 days with time).
     UI::Text("Recent days");
     if (UI::BeginChild("history-list", vec2(-1, 90 * scale))) {

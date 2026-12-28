@@ -5,6 +5,7 @@ void MarkActivity() {
 void StartTimer() {
     g_isRunning = true;
     g_afkPaused = false;
+    g_manualPause = false;
     MarkActivity();
     print("Swarm Timer: running");
 }
@@ -18,6 +19,9 @@ void PauseTimer() {
 
 void TogglePause() {
     if (g_isRunning) {
+        // Manual pause: auto tracking does not restart the timer.
+        g_manualPause = true;
+        g_autoPausedBySystem = false;
         PauseTimer();
     } else {
         StartTimer();
@@ -27,6 +31,7 @@ void TogglePause() {
 void ResetTimer() {
     g_isRunning = false;
     g_afkPaused = false;
+    g_manualPause = true;
     g_elapsedSeconds = 0.0f;
     g_taskAccum = 0.0f;
     MarkActivity();

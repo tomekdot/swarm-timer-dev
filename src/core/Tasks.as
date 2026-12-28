@@ -36,13 +36,36 @@ class DayStat {
     }
 }
 
+class TimelineEntry {
+    string date;
+    int start;
+    int seconds;
+    string task;
+
+    TimelineEntry() {}
+    TimelineEntry(const string &in d, int st, int sec, const string &in tk) {
+        date = d; start = st; seconds = sec; task = tk;
+    }
+
+    Json::Value ToJson() {
+        Json::Value o = Json::Object();
+        o["date"] = date;
+        o["start"] = start;
+        o["seconds"] = seconds;
+        o["task"] = task;
+        return o;
+    }
+}
+
 array<Task@> g_tasks;
 array<DayStat@> g_history;
+array<TimelineEntry@> g_timeline;
 string g_newTaskText = "";
 int g_activeTaskIndex = -1;
 const string TASKS_FILE = IO::FromStorageFolder("SwarmTimerTasks.json");
 const string HISTORY_FILE = IO::FromStorageFolder("SwarmTimerHistory.json");
 const string META_FILE = IO::FromStorageFolder("SwarmTimerMeta.json");
+const string TIMELINE_FILE = IO::FromStorageFolder("SwarmTimerTimeline.json");
 const int HISTORY_MAX_DAYS = 365;
 
 bool g_focusNewTaskInput = false;
@@ -112,6 +135,44 @@ DayStat@ GetOrCreateTodayStat() {
     return stat;
 }
 
+void LoadTimeline() {
+    g_timeline.RemoveRange(0, g_timeline.Length);
+    Json::Value data = Json::FromFile(TIMELINE_FILE);
+    if (data.GetType() == Json::Type::Array) {
+        for (uint i = 0; i < data.Length; i++) {
+            string d = data[i].HasKey("date") ? string(data[i]["date"]) : "";
+            int st = data[i].HasKey("start") ? int(data[i]["start"]) : 0;
+            int sec = data[i].HasKey("seconds") ? int(data[i]["seconds"]) : 0;
+            string tk = data[i].HasKey("task") ? string(data[i]["task"]) : "";
+            if (d.Length > 0) g_timeline.InsertLast(TimelineEntry(d, st, sec, tk));
+        }
+    }
+}
+
+void SaveTimeline() {
+    Json::Value arr = Json::Array();
+    for (uint i = 0; i < g_timeline.Length; i++) {
+        arr.Add(g_timeline[i].ToJson());
+    }
+    Json::ToFile(TIMELINE_FILE, arr);
+}
+
+// Appends focus time to the day timeline. Consecutive seconds on the same
+// task (gap under 2 minutes) are merged into one entry.
+void AddTimelineSeconds(const string &in label, int seconds) {
+    string today = GetTodayDate();
+    int now = int(Time::Stamp);
+    int n = int(g_timeline.Length);
+    if (n > 0) {
+        TimelineEntry@ last = g_timeline[n - 1];
+        if (last.date == today && last.task == label && (last.start + last.seconds + 120) >= now) {
+            last.seconds += seconds;
+            return;
+        }
+    }
+    g_timeline.InsertLast(TimelineEntry(today, now - seconds, seconds, label));
+}
+
 void PruneHistory() {
     int64 now = Time::Stamp;
     int64 cutoff = now - (int64(HISTORY_MAX_DAYS) * 86400);
@@ -121,6 +182,9 @@ void PruneHistory() {
     cutoffDate = info.Year + "-" + Pad2Date(info.Month) + "-" + Pad2Date(info.Day);
     for (int i = int(g_history.Length) - 1; i >= 0; i--) {
         if (g_history[i].date < cutoffDate) g_history.RemoveAt(i);
+    }
+    for (int i = int(g_timeline.Length) - 1; i >= 0; i--) {
+        if (g_timeline[i].date < cutoffDate) g_timeline.RemoveAt(i);
     }
 }
 
@@ -140,11 +204,15 @@ void AddFocusSeconds(int seconds) {
         t.todaySeconds += seconds;
     }
 
+    string label = GetActiveTaskName();
+    AddTimelineSeconds(label, seconds);
+
     g_unsavedTaskSeconds += seconds;
     if (g_unsavedTaskSeconds >= 10) {
         SaveTasks();
         PruneHistory();
         SaveHistory();
+        SaveTimeline();
     }
 }
 
@@ -152,6 +220,7 @@ void SaveTaskTimeNow() {
     SaveTasks();
     PruneHistory();
     SaveHistory();
+    SaveTimeline();
 }
 
 string GetActiveTaskName() {
@@ -188,6 +257,7 @@ void ResetTaskTimes() {
         g_tasks[i].day = "";
     }
     g_history.RemoveRange(0, g_history.Length);
+    g_timeline.RemoveRange(0, g_timeline.Length);
     SaveTaskTimeNow();
 }
 
