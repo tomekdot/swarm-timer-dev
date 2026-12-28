@@ -1,11 +1,18 @@
+void MarkActivity() {
+    g_lastActivityMs = Time::Now;
+}
+
 void StartTimer() {
     g_isRunning = true;
+    g_afkPaused = false;
+    MarkActivity();
     print("Swarm Timer: running");
 }
 
 void PauseTimer() {
     g_isRunning = false;
-    SaveTasks();
+    MarkActivity();
+    SaveTaskTimeNow();
     print("Swarm Timer: paused");
 }
 
@@ -19,9 +26,11 @@ void TogglePause() {
 
 void ResetTimer() {
     g_isRunning = false;
+    g_afkPaused = false;
     g_elapsedSeconds = 0.0f;
     g_taskAccum = 0.0f;
-    SaveTasks();
+    MarkActivity();
+    SaveTaskTimeNow();
     print("Swarm Timer: reset");
 }
 
@@ -44,6 +53,7 @@ string FormatTime(int totalSeconds) {
 void TimerLoop() {
     print("Swarm Timer: starting timer loop...");
     uint64 last = Time::Now;
+    MarkActivity();
 
     while (true) {
         if (g_timerFontNeedsReload) {
@@ -53,6 +63,17 @@ void TimerLoop() {
         }
 
         uint64 now = Time::Now;
+
+        // AFK auto-pause: after N minutes with no key press or UI action.
+        if (g_isRunning && g_afkMinutes > 0) {
+            uint64 idleMs = now - g_lastActivityMs;
+            if (idleMs >= uint64(g_afkMinutes) * 60000) {
+                g_afkPaused = true;
+                PauseTimer();
+                UI::ShowNotification(Icons::Clock + " Swarm Timer", "Paused after " + g_afkMinutes + " min of idle time", 4000);
+            }
+        }
+
         if (g_isRunning && now > last) {
             float dt = float(now - last) / 1000.0f;
             g_elapsedSeconds += dt;

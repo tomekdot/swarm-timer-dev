@@ -2,33 +2,24 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-$toml = Get-Content (Join-Path $root 'info.toml') | Out-String
-$version = ($toml | Select-String -Pattern 'version\s*=\s*"([^"]*)"').Matches.Groups[1].Value
-$Output = "swarm-timer-v$version.op"
-
-$items = @(
-    'Main.as',
-    'State.as',
-    'Settings.as',
-    'Theme.as',
-    'Tasks.as',
-    'Timer.as',
-    'UI_Overlay.as',
-    'StatsUI.as',
-    'Icons.as',
-    'info.toml',
-    'README.md',
-    'CHANGELOG.md'
-)
+$Output = "swarm-timer.op"
 
 $stage = Join-Path $root '.stage'
 if (Test-Path $stage) { Remove-Item $stage -Recurse -Force }
 New-Item -ItemType Directory -Path $stage | Out-Null
 
-foreach ($item in $items) {
+# Script files live in src/ subfolders. The .op package stays flat.
+$srcDir = Join-Path $root 'src'
+if (Test-Path $srcDir) {
+    Get-ChildItem $srcDir -Recurse -File | ForEach-Object {
+        Copy-Item $_.FullName -Destination $stage -Force
+    }
+}
+
+foreach ($item in @('info.toml', 'README.md', 'CHANGELOG.md')) {
     $src = Join-Path $root $item
     if (Test-Path $src) {
-        Copy-Item $src -Destination $stage -Recurse -Force
+        Copy-Item $src -Destination $stage -Force
     }
 }
 

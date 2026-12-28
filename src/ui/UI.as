@@ -25,6 +25,8 @@ void RenderModeSwitcher(float scale, const vec4 &in activeColor) {
     UI::SameLine();
     DrawModeButton(3, Icons::BarChart, "Stats", scale, activeColor);
     UI::SameLine();
+    DrawModeButton(4, Icons::ClockO, "Time only", scale, activeColor);
+    UI::SameLine();
     float iconBtn = 35 * scale;
     if (UI::Button(Icons::PaintBrush, vec2(iconBtn, iconBtn))) {
         Setting_PomodoroTheme = (Setting_PomodoroTheme + 1) % 4;
@@ -58,9 +60,7 @@ void RenderOverlay() {
     }
 
     bool scaleChanged = Math::Abs(effScale - g_lastEffScale) > 0.001f;
-    bool modeChanged = (Setting_PomodoroOverlayMode != g_lastOverlayMode);
     g_lastEffScale = effScale;
-    g_lastOverlayMode = Setting_PomodoroOverlayMode;
 
     UI::PushStyleVar(UI::StyleVar::WindowPadding, vec2(12 * effScale, 12 * effScale));
     UI::PushStyleVar(UI::StyleVar::ItemSpacing, vec2(8 * effScale, 6 * effScale));
@@ -82,7 +82,11 @@ void RenderOverlay() {
     vec2 desiredPos = Setting_PomodoroPositionUseTyped
         ? vec2(float(Setting_PomodoroOverlayPositionX_Typed), float(Setting_PomodoroOverlayPositionY_Typed))
         : vec2(float(Setting_PomodoroOverlayPositionX), float(Setting_PomodoroOverlayPositionY));
-    UI::SetNextWindowPos(int(desiredPos.x), int(desiredPos.y), UI::Cond::FirstUseEver);
+    // Apply the position when the setting changes. Otherwise the window stays
+    // where the user dragged it.
+    bool posChanged = (desiredPos.x != g_lastAppliedPos.x || desiredPos.y != g_lastAppliedPos.y);
+    if (posChanged) g_lastAppliedPos = desiredPos;
+    UI::SetNextWindowPos(int(desiredPos.x), int(desiredPos.y), posChanged ? UI::Cond::Always : UI::Cond::FirstUseEver);
 
     float defW = 240.0f * effScale;
     float defH = 190.0f * effScale;
@@ -94,12 +98,24 @@ void RenderOverlay() {
         defH = 100.0f * effScale;
     } else if (Setting_PomodoroOverlayMode == 3) {
         defW = 320.0f * effScale;
-        defH = 280.0f * effScale;
+        defH = 330.0f * effScale;
+    } else if (Setting_PomodoroOverlayMode == 4) {
+        defW = 160.0f * effScale;
+        defH = 70.0f * effScale;
     }
-    // Size follows the scale setting when it changes. Otherwise the window can
-    // be dragged / resized freely by the user, like other Openplanet windows.
-    UI::Cond sizeCond = (scaleChanged || modeChanged) ? UI::Cond::Always : UI::Cond::FirstUseEver;
-    UI::SetNextWindowSize(int(defW), int(defH), sizeCond);
+    bool headerOnly = (g_visState == 1);
+    if (headerOnly) {
+        defW = 180.0f * effScale;
+        defH = 44.0f * effScale;
+    }
+    // Use the saved size from a previous drag if there is one.
+    if (!scaleChanged && !headerOnly && Setting_PomodoroWindowWidth > 40 && Setting_PomodoroWindowHeight > 30) {
+        defW = float(Setting_PomodoroWindowWidth);
+        defH = float(Setting_PomodoroWindowHeight);
+    }
+    // Size follows the UI Size setting (or the header-only view) when it changes.
+    // Otherwise the window keeps its size and can be drag-resized freely.
+    UI::SetNextWindowSize(int(defW), int(defH), scaleChanged ? UI::Cond::Always : UI::Cond::FirstUseEver);
 
     UI::WindowFlags windowFlags = UI::WindowFlags::NoCollapse;
 
@@ -108,23 +124,56 @@ void RenderOverlay() {
         g_overlaySize = UI::GetWindowSize();
         g_overlayPos = UI::GetWindowPos();
 
-        RenderModeSwitcher(effScale, primaryColor);
-        UI::Separator();
-
-        if (Setting_PomodoroOverlayMode == 1) {
-            RenderTasksUI(effScale);
-        } else if (Setting_PomodoroOverlayMode == 2) {
-            RenderCompactUI(effScale);
-        } else if (Setting_PomodoroOverlayMode == 3) {
-            RenderStatsUI(effScale);
+        if (headerOnly) {
+            UI::Text(FormatTime(int(g_elapsedSeconds)) + "  " + GetStatusLabel());
+            if (UI::IsItemHovered()) UI::SetTooltip("Swarm Timer (header only). Ctrl + F9 for full window.");
         } else {
-            RenderTimerUI(effScale);
+            RenderModeSwitcher(effScale, primaryColor);
+            UI::Separator();
+
+            if (Setting_PomodoroOverlayMode == 1) {
+                RenderTasksUI(effScale);
+            } else if (Setting_PomodoroOverlayMode == 2) {
+                RenderCompactUI(effScale);
+            } else if (Setting_PomodoroOverlayMode == 3) {
+                RenderStatsUI(effScale);
+            } else if (Setting_PomodoroOverlayMode == 4) {
+                RenderTimeOnlyUI(effScale);
+            } else {
+                RenderTimerUI(effScale);
+            }
+        }
+
+        // Remember a manual drag/resize (throttled to once per second).
+        if (Time::Now - g_lastLayoutSave > 1000) {
+            int w = int(g_overlaySize.x);
+            int h = int(g_overlaySize.y);
+            int px = int(g_overlayPos.x);
+            int py = int(g_overlayPos.y);
+            bool changed = (w != Setting_PomodoroWindowWidth) || (h != Setting_PomodoroWindowHeight);
+            bool posChangedNow = (px != Setting_PomodoroOverlayPositionX) || (py != Setting_PomodoroOverlayPositionY);
+            if (changed || posChangedNow) {
+                if (!headerOnly) {
+                    Setting_PomodoroWindowWidth = w;
+                    Setting_PomodoroWindowHeight = h;
+                }
+                Setting_PomodoroOverlayPositionX = px;
+                Setting_PomodoroOverlayPositionY = py;
+                g_lastAppliedPos = g_overlayPos;
+                g_lastLayoutSave = Time::Now;
+            }
         }
     }
     UI::End();
 
     if (colorsPushed > 0) UI::PopStyleColor(colorsPushed);
     UI::PopStyleVar(3);
+}
+
+void RenderTimeOnlyUI(float scale) {
+    PushTimerFont();
+    UI::Text(FormatTime(int(g_elapsedSeconds)));
+    PopTimerFont();
 }
 
 string GetStatusLabel() {
@@ -243,6 +292,7 @@ void RenderTasksPanelOnly(float scale) {
                 }
                 if (UI::Button(g_tasks[i].text + "##select" + i, vec2(-1, 0))) {
                     g_activeTaskIndex = isActive ? -1 : i;
+                    g_autoTaskIndex = -1;
                     SaveTasks();
                 }
                 if (isActive) UI::PopStyleColor(4);
@@ -309,11 +359,15 @@ void RenderTimerUI(float scale) {
 
     UI::Text(GetStatusLabel());
 
+    UI::Text("Today: " + FormatTime(GetTodayFocusSeconds()));
+
     UI::Dummy(vec2(0, 8 * scale));
 
-    string btnLabel = g_isRunning ? (Icons::Pause + " Pause") : (Icons::Play + " Resume");
-    if (UI::Button(btnLabel, vec2(100 * scale, 32 * scale))) TogglePause();
-    UI::SameLine();
-    if (UI::Button(Icons::Refresh + " Reset", vec2(90 * scale, 32 * scale))) ResetTimer();
-    if (UI::IsItemHovered()) UI::SetTooltip("Reset the stopwatch");
+    if (Setting_CompactShowButtons) {
+        string btnLabel = g_isRunning ? (Icons::Pause + " Pause") : (Icons::Play + " Resume");
+        if (UI::Button(btnLabel, vec2(100 * scale, 32 * scale))) TogglePause();
+        UI::SameLine();
+        if (UI::Button(Icons::Refresh + " Reset", vec2(90 * scale, 32 * scale))) ResetTimer();
+        if (UI::IsItemHovered()) UI::SetTooltip("Reset the stopwatch");
+    }
 }
