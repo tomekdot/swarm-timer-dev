@@ -1,5 +1,3 @@
-// Centralized icon utilities (placeholder for future custom icons or mappings)
-
 namespace PomodoroIcons {
     const string Play = Icons::Play;
     const string Pause = Icons::Pause;

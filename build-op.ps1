@@ -2,19 +2,12 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-# Read metadata from info.toml
-$toml = Get-Content (Join-Path $root 'info.toml') | Out-String
-$name = ($toml | Select-String -Pattern 'name\s*=\s*"(.*?)"').Matches.Groups[1].Value
-$version = ($toml | Select-String -Pattern 'version\s*=\s*"(.*?)"').Matches.Groups[1].Value
-
-# Sanitize name for filename
-$safeName = $name.ToLower() -replace '\s+', '-'
-
-# Construct output filename
-$Output = "$safeName-v$version.op"
+$Output = "swarm-timer.op"
 
 $items = @(
     'Main.as',
+    'State.as',
+    'Settings.as',
     'Theme.as',
     'Tasks.as',
     'Timer.as',
@@ -22,10 +15,8 @@ $items = @(
     'StatsUI.as',
     'Icons.as',
     'info.toml',
-    'assets',
     'README.md',
-    'CHANGELOG.md',
-    'CREDITS.md'
+    'CHANGELOG.md'
 )
 
 $stage = Join-Path $root '.stage'
@@ -39,8 +30,7 @@ foreach ($item in $items) {
     }
 }
 
-# Zip stage into .op (zip format)
-$zipPath = Join-Path $root '..' $Output
+$zipPath = Join-Path $root $Output
 if (Test-Path $zipPath) { Remove-Item $zipPath -Force }
 Add-Type -AssemblyName System.IO.Compression.FileSystem
 [System.IO.Compression.ZipFile]::CreateFromDirectory($stage, $zipPath)

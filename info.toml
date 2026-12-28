@@ -1,6 +1,5 @@
 [meta]
-name = "Pomodoro Timer"
+name = "Swarm Timer"
 author = "tomekdot"
-version = "1.0.0"
+version = "2.0.0"
 category = "Overlay"
-main = "Main.as"

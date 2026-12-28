@@ -1,3 +1,3 @@
 # Credits
 
-- Sounds: soundandmelodies — notification SFX (Freesound ID 776181)
+- Based on the original Pomodoro Timer plugin by vitalism-creative.
