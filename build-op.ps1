@@ -2,7 +2,9 @@ $ErrorActionPreference = 'Stop'
 
 $root = Split-Path -Parent $MyInvocation.MyCommand.Path
 
-$Output = "swarm-timer.op"
+$toml = Get-Content (Join-Path $root 'info.toml') | Out-String
+$version = ($toml | Select-String -Pattern 'version\s*=\s*"([^"]*)"').Matches.Groups[1].Value
+$Output = "swarm-timer-v$version.op"
 
 $items = @(
     'Main.as',

@@ -38,6 +38,16 @@ The **Theme** button in the overlay cycles the accent and keeps the dark shell.
 - To update the plugin without closing the game, reload it in Openplanet. Do not kill `ManiaPlanet.exe`.
 - Settings are saved when the plugin or game exits.
 
+## Theme
+
+The layout is shared; only the palette changes.
+
+- **Classic** (0): light, stock-like surfaces with dark text.
+- **Obsidian** (1): matte carbon (`0.055, 0.055, 0.067` window, `0.17/0.21/0.26` buttons, light `0.92` text), matching Event Calendar / GoalAdvent.
+- **Galaxy** (2, default): one translucent glass sheet. `Glass Opacity` (0.15-0.80) is the window tint; `Button opacity` (0.05-0.60) frosts buttons, tabs and tiles. Intermediate containers stay transparent so the layers do not stack into an opaque wall.
+
+The **Skin** button cycles Classic / Obsidian / Galaxy. The **Theme** button cycles the accent (Green, Classic Blue, Blue, Purple). `Use Openplanet theme` switches to the stock Openplanet style.
+
 ## Hotkeys (defaults)
 
 - `Ctrl + F5`: Pause / Resume
@@ -50,7 +60,7 @@ All hotkeys can be changed and the Ctrl/Shift/Alt requirements can be adjusted i
 ## Useful settings
 
 - **Overlay:** Show overlay, mode, position, scale, auto-scale, scalable window.
-- **Appearance:** Theme, theme variant, use Openplanet theme, timer text size.
+- **Appearance:** Theme (accent), UI Theme (Classic/Obsidian/Galaxy), Glass Opacity, Button opacity, use Openplanet theme, timer text size.
 - **Compact:** show buttons, tasks list.
 - **Hotkeys:** enable, toast, keys, modifier requirements.
 - **Tasks:** lock completed tasks.
@@ -64,7 +74,21 @@ All hotkeys can be changed and the Ctrl/Shift/Alt requirements can be adjusted i
   powershell.exe -NoProfile -ExecutionPolicy Bypass -File build-op.ps1
   ```
 
-  This creates `swarm-timer.op` ready for upload.
+  This creates `swarm-timer-v2.0.0.op` ready for upload.
+
+## Tests
+
+Run:
+
+```powershell
+python3 tests\run_tests.py
+```
+
+or, from the repo root, `python3 tests/run_tests.py`.
+
+The suite covers the flow model (start, pause/resume, reset, active-task focus accumulation, 10-second save throttle, no active task, `MM:SS`/`HH:MM:SS` formatting, no break/skip transitions), the static contract (2.0.0 name/version, per-task `elapsedSeconds`, no `g_isBreak`/`OnTimerComplete`/skip path, Galaxy skin/opacity settings, hotkeys), and packaging (builds `swarm-timer-v2.0.0.op` and checks its contents).
+
+AngelScript has no offline compiler, so the tests are a Python model plus static/packaging assertions; the final runtime proof is still an in-game reload and a look at the overlay.
 
 ## Changelog
 
@@ -77,6 +101,8 @@ All hotkeys can be changed and the Ctrl/Shift/Alt requirements can be adjusted i
 - Stats show focus time per task. Completed session counts are gone.
 - Removed the progress bar, the skip button and the sound assets.
 - Hotkeys: `Ctrl + F5` Pause/Resume, `Ctrl + F6` Reset, `Ctrl + F9` hide overlay.
+- **Galaxy** is the default skin; add `UI Theme`, `Glass Opacity` and `Button opacity`, plus a Skin button to cycle Classic / Obsidian / Galaxy.
+- Added a Python test suite (flow model, static contract, packaging).
 
 ### 1.1.0 - 2026-12-28
 

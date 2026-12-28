@@ -7,7 +7,9 @@
 - Each task keeps its own focus time.
 - Stats show focus time per task; completed session counts removed.
 - Removed progress bar, skip button and sound assets.
-- Package output renamed to swarm-timer.op.
+- Package output renamed to swarm-timer-v2.0.0.op.
+- Galaxy is the default skin; added `UI Theme`, `Glass Opacity`, `Button opacity` and a Skin button.
+- Added Python test suite (flow model, static contract, packaging).
 
 ## 1.1.0 - 2026-12-28
 - Overlay visible by default; saved visibility applied at startup.

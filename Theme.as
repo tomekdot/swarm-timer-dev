@@ -54,16 +54,18 @@ void GetThemePalette(vec4 &out titleBg, vec4 &out button, vec4 &out hover, vec4 
         return;
     }
 
-    // Galaxy: one translucent sheet; buttons/tiles are white frost. The window
-    // tint is the only dark layer so Glass Opacity changes the whole window.
-    float glass = Math::Clamp(Setting_PomodoroGlassOpacity, 0.15f, 0.80f);
-    float frost = Math::Clamp(Setting_PomodoroButtonOpacity, 0.05f, 0.60f);
-    titleBg = vec4(0.04, 0.05, 0.09, glass);
-    button = vec4(1.0f, 1.0f, 1.0f, frost);
-    hover  = vec4(1.0f, 1.0f, 1.0f, Math::Min(0.60f, frost + 0.12f));
-    active = vec4(0.65f, 0.78f, 1.0f, Math::Max(0.18f, frost * 1.6f));
-    frameBg = vec4(1.0f, 1.0f, 1.0f, 0.06f);
-    windowBg = vec4(0.04f, 0.05f, 0.09f, glass);
-    textCol = vec4(0.94f, 0.95f, 1.0f, 1.0f);
-    checkCol = _Lighten(base, 0.25f);
+    if (Setting_PomodoroThemeKind == 2) {
+        // Galaxy: one translucent sheet; buttons/tiles are white frost. The window
+        // tint is the only dark layer so Glass Opacity changes the whole window.
+        float glass = Math::Clamp(Setting_PomodoroGlassOpacity, 0.15f, 0.80f);
+        float frost = Math::Clamp(Setting_PomodoroButtonOpacity, 0.05f, 0.60f);
+        titleBg = vec4(0.04, 0.05, 0.09, glass);
+        button = vec4(1.0f, 1.0f, 1.0f, frost);
+        hover  = vec4(1.0f, 1.0f, 1.0f, Math::Min(0.60f, frost + 0.12f));
+        active = vec4(0.65f, 0.78f, 1.0f, Math::Max(0.18f, frost * 1.6f));
+        frameBg = vec4(1.0f, 1.0f, 1.0f, 0.06f);
+        windowBg = vec4(0.04f, 0.05f, 0.09f, glass);
+        textCol = vec4(0.94f, 0.95f, 1.0f, 1.0f);
+        checkCol = _Lighten(base, 0.25f);
+    }
 }

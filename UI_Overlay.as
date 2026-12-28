@@ -25,13 +25,19 @@ void RenderModeSwitcher(float scale, const vec4 &in activeColor) {
     UI::SameLine();
     DrawModeButton(3, Icons::BarChart, "Stats", scale, activeColor);
     UI::SameLine();
-    if (UI::Button("Theme", vec2(48 * scale, 35 * scale))) {
+    float iconBtn = 35 * scale;
+    if (UI::Button(Icons::PaintBrush, vec2(iconBtn, iconBtn))) {
         Setting_PomodoroTheme = (Setting_PomodoroTheme + 1) % 4;
     }
-    if (UI::Button("Skin", vec2(48 * scale, 35 * scale))) {
+    if (UI::IsItemHovered()) UI::SetTooltip("Theme: cycle accent colour");
+    UI::SameLine();
+    string skinIcon = Icons::Star;
+    if (Setting_PomodoroThemeKind == 0) skinIcon = Icons::Sun;
+    else if (Setting_PomodoroThemeKind == 1) skinIcon = Icons::MoonO;
+    if (UI::Button(skinIcon, vec2(iconBtn, iconBtn))) {
         Setting_PomodoroThemeKind = (Setting_PomodoroThemeKind + 1) % 3;
     }
-    if (UI::IsItemHovered()) UI::SetTooltip("Cycle accent / skin");
+    if (UI::IsItemHovered()) UI::SetTooltip("Skin: Classic / Obsidian / Galaxy");
 }
 
 void RenderOverlay() {
@@ -51,26 +57,10 @@ void RenderOverlay() {
         effScale = Math::Clamp(Math::Min(fitW, fitH), g_autoScaleMin, g_autoScaleMax);
     }
 
-    int curScreenW = Display::GetWidth();
-    int curScreenH = Display::GetHeight();
-    bool modeChanged = (Setting_PomodoroOverlayMode != g_lastOverlayMode);
     bool scaleChanged = Math::Abs(effScale - g_lastEffScale) > 0.001f;
-    bool resChanged = (curScreenW != g_lastScreenW) || (curScreenH != g_lastScreenH);
-    int compactMask = 0;
-    if (Setting_CompactShowButtons) compactMask |= 1;
-    if (Setting_CompactShowTasks) compactMask |= 8;
-    bool compactChanged = (compactMask != g_lastCompactMask);
-    if (modeChanged || scaleChanged || resChanged) {
-        g_autoFitFrames = 3;
-        g_lastOverlayMode = Setting_PomodoroOverlayMode;
-        g_lastEffScale = effScale;
-        g_lastScreenW = curScreenW;
-        g_lastScreenH = curScreenH;
-        g_lastCompactMask = compactMask;
-    } else if (compactChanged) {
-        g_autoFitFrames = 3;
-        g_lastCompactMask = compactMask;
-    }
+    bool modeChanged = (Setting_PomodoroOverlayMode != g_lastOverlayMode);
+    g_lastEffScale = effScale;
+    g_lastOverlayMode = Setting_PomodoroOverlayMode;
 
     UI::PushStyleVar(UI::StyleVar::WindowPadding, vec2(12 * effScale, 12 * effScale));
     UI::PushStyleVar(UI::StyleVar::ItemSpacing, vec2(8 * effScale, 6 * effScale));
@@ -106,12 +96,12 @@ void RenderOverlay() {
         defW = 320.0f * effScale;
         defH = 280.0f * effScale;
     }
-    UI::SetNextWindowSize(int(defW), int(defH), UI::Cond::FirstUseEver);
+    // Size follows the scale setting when it changes. Otherwise the window can
+    // be dragged / resized freely by the user, like other Openplanet windows.
+    UI::Cond sizeCond = (scaleChanged || modeChanged) ? UI::Cond::Always : UI::Cond::FirstUseEver;
+    UI::SetNextWindowSize(int(defW), int(defH), sizeCond);
 
     UI::WindowFlags windowFlags = UI::WindowFlags::NoCollapse;
-    if (g_autoFitFrames > 0 || !Setting_PomodoroScalableWindow) {
-        windowFlags = UI::WindowFlags(windowFlags | UI::WindowFlags::AlwaysAutoResize);
-    }
 
     bool windowOpen = UI::Begin("Swarm Timer", g_showOverlay, windowFlags);
     if (windowOpen) {
@@ -133,7 +123,6 @@ void RenderOverlay() {
     }
     UI::End();
 
-    if (g_autoFitFrames > 0) g_autoFitFrames--;
     if (colorsPushed > 0) UI::PopStyleColor(colorsPushed);
     UI::PopStyleVar(3);
 }
