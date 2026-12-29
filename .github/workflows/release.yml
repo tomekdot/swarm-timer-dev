@@ -1,0 +1,63 @@
+name: Build and publish plugin package
+
+on:
+  push:
+    tags:
+      - 'v*'
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+
+      - name: Build swarm-timer.op
+        run: |
+          zip -j swarm-timer.op \
+            info.toml README.md CHANGELOG.md \
+            $(find src -type f -name '*.as' | sort)
+
+      - name: Verify package
+        run: |
+          test -s swarm-timer.op
+          entries=$(unzip -Z1 swarm-timer.op)
+          echo "$entries"
+          for required in Main.as info.toml README.md CHANGELOG.md; do
+            echo "$entries" | grep -qx "$required" || { echo "missing $required"; exit 1; }
+          done
+          if echo "$entries" | grep -q '/'; then
+            echo "package must stay flat"
+            exit 1
+          fi
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v version="$version" '
+            index($0, "## " version " ") == 1 || $0 == "## " version { show=1 }
+            show && /^## / && index($0, "## " version) != 1 && $0 != "## " version { exit }
+            show { print }
+          ' CHANGELOG.md > release_notes.md
+          if [ ! -s release_notes.md ]; then
+            echo "**Swarm Timer ${GITHUB_REF_NAME}**" > release_notes.md
+          fi
+          {
+            echo
+            echo "### Download"
+            echo
+            echo "- [swarm-timer.op](https://github.com/${GITHUB_REPOSITORY}/releases/download/${GITHUB_REF_NAME}/swarm-timer.op)"
+          } >> release_notes.md
+          title="${version} - Swarm Timer"
+          if [ "$version" = "1.0.0" ]; then title="1.0.0 - Pomodoro Timer"; fi
+          gh release create "${GITHUB_REF_NAME}" swarm-timer.op \
+            --repo "${GITHUB_REPOSITORY}" \
+            --title "$title" \
+            --notes-file release_notes.md
