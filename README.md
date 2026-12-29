@@ -2,6 +2,8 @@
 
 A simple stopwatch for Trackmania that counts time up. There are no limits, no countdown and no alarms. The timer shows only how much time has passed. Pause when you want a break. Time in pause is not counted.
 
+![Swarm Timer overlay](assets/screenshots/screenshot-v2.0.0.webp)
+
 ## Features
 
 - **Counts up only:** `MM:SS` or `HH:MM:SS`, with no time limit.
